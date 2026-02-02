@@ -1,95 +1,240 @@
+/* =============== Desktop-only fixed layout (no scroll) =============== */
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 
-  color-scheme: light dark;
-  color: black;
-  background-color: #bbd7fc;
-  color: rgb(2, 68, 118);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg);
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  height: 100vh;
+  overflow: hidden; /* ✅ no page scroll */
+}
+
+/* =============== App grid =============== */
+#app-layout {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 72px 1fr 72px; /* header / content / footer */
+}
+
+/* =============== Header =============== */
+.app-header {
+  background: #0f172a;
+  color: #ffffff;
   display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
+  align-items: center;
+  padding: 0 20px;
 }
 
-h1 {
-  font-size: 3.2em;
+.app-header h1 {
+  margin: 0;
+  font-size: 24px;
   line-height: 1.1;
+  letter-spacing: 0.2px;
 }
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+/* =============== Main (two fixed columns) =============== */
+.app-main {
+  display: grid;
+  grid-template-columns: 440px 1fr; /* fixed left width */
+  gap: 14px;
+  padding: 14px;
+  overflow: hidden; /* ✅ no scroll */
+  min-height: 0; /* important: permite să încapă în container */
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.vanilla:hover {
-  filter: drop-shadow(0 0 2em #f7df1eaa);
-}
-
-.card {
-  padding: 2em;
+/* =============== Left panel =============== */
+.control-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 12px;
+  overflow: hidden; /* ✅ no scroll */
+  display: grid;
+  grid-template-rows: auto auto auto auto auto 1fr; 
+  gap: 10px;
 }
 
-.read-the-docs {
-  color: #888;
+/* Handsontable container - keep it compact */
+#matrix {
+  height: 240px;           /* ✅ fixed */
+  overflow: hidden;        /* ✅ no scroll */
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
+/* Controls blocks */
+.form-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-group label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Inputs/selects */
+select,
+input[type="number"] {
+  width: 150px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  outline: none;
+  font-size: 13px;
+}
+
+select:focus,
+input[type="number"]:focus {
+  border-color: #94a3b8;
+}
+
+/* Buttons */
 button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 9px 10px;
+  font-size: 13px;
+  font-weight: 700;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background: #ffffff;
+  color: var(--text);
   cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.05s ease;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+button:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
 }
+button:active {
+  transform: translateY(1px);
+}
+
+.primary-btn {
+  width: 100%;
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #ffffff;
+}
+.primary-btn:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+}
+
+/* Two buttons aligned */
+.button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Incident fieldset - compact, 2 columns */
+.incident-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: #e2e8f0;
+  overflow: hidden; /* ✅ no scroll */
+}
+
+.incident-fieldset legend {
+  padding: 0 6px;
+  font-weight: 800;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.incident-fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 48%;
+  margin: 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.incident-fieldset input[type="radio"] {
+  transform: translateY(1px);
+}
+
+/* Handsontable look */
+.htDimmed {
+  background-color: #dbeafe !important;
+}
+
+/* =============== Right panel (graph) =============== */
+.graph-panel {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 10px;
+  overflow: hidden; /* ✅ no scroll */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ===== Graph information text (clean, no background) ===== */
+.graph-hud {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+
+  max-width: 520px;
+
+  background: none;        /* ⬅ FĂRĂ fundal */
+  box-shadow: none;        /* ⬅ FĂRĂ umbră */
+
+  color: #0f172a;          /* ⬅ text negru */
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  white-space: pre-line;
+  pointer-events: none;   /* ⬅ nu încurcă mouse-ul pe graf */
+}
+
+
+#network {
+  width: 100%;
+  height: 100%;
+  min-height: 0; /* important: permite să încapă în container */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#network h1 {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 900;
+  color: #0f172a;
+  text-align: center;
+}
+
