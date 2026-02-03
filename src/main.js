@@ -143,6 +143,311 @@
 // }
 
 
+// import "./style.css";
+// import { Network } from "vis-network/standalone";
+// import { DataSet } from "vis-data";
+// import Handsontable from "handsontable";
+// import "handsontable/styles/handsontable.css";
+// import "handsontable/styles/ht-theme-main.css";
+
+// import mapParams from "./graph-map.js";
+// import { createBlackboard } from "./blackboard.js";
+// import {
+//   airAdjacencyMatrix,
+//   roadAdjacencyMatrix,
+//   UAVS,
+//   ISU_UNITS,
+//   CENTRAL_NODE_ID,
+// } from "./input.js";
+
+// /**
+//  * --- State (UI) ---
+//  * activeGraphType controls what graph is rendered & what matrix is shown.
+//  * For the demo we default to ROAD because it's intuitive for ISU first.
+//  */
+// let activeGraphType = "road";
+
+// /**
+//  * Blackboard store (domain logic)
+//  */
+// const bb = createBlackboard({
+//   airAdj: airAdjacencyMatrix,
+//   roadAdj: roadAdjacencyMatrix,
+//   uavs: UAVS,
+//   isuUnits: ISU_UNITS,
+//   centralNodeId: CENTRAL_NODE_ID,
+// });
+
+// /**
+//  * Returns the currently active adjacency matrix for rendering.
+//  *
+//  * @returns {number[][]}
+//  */
+// function getActiveAdjacencyMatrix() {
+//   return activeGraphType === "road" ? roadAdjacencyMatrix : airAdjacencyMatrix;
+// }
+
+// /**
+//  * Builds the nodes list for vis-network.
+//  * Keeps node styling centralized (easy to customize later).
+//  *
+//  * @param {number[][]} adj
+//  */
+// function buildNodes(adj) {
+//   return adj.map((_, id) => {
+//     const isCentral = id === CENTRAL_NODE_ID;
+//     const isIncident = bb.state.incident?.nodeId === id;
+//     const isSelectedUav = bb.state.routes.selectedUav?.nodeId === id;
+
+//     // Minimal styling for clarity (no fancy colors to avoid clutter)
+//     const labelParts = [`Node ${id}`];
+//     if (isCentral) labelParts.push("(Central)");
+//     if (isIncident) labelParts.push("(Incident)");
+//     if (isSelectedUav) labelParts.push("(UAV)");
+
+//     // Node styling (vis-network supports this structure)
+//     // Priority (most important last): incident > selected UAV > central
+//     let nodeStyle = {
+//       borderWidth: 2, font: { color: "#111827", size: 14 },
+//   };
+//     if (isCentral) {
+//       nodeStyle = { ...nodeStyle, color: { background: "#1e3a8a", border: "#1e3a8a" }, font: { ...nodeStyle.font, color: "#ffffff" } };
+//     }
+//     if (isSelectedUav) {
+//       nodeStyle = { ...nodeStyle, color: { background: "#16a34a", border: "#16a34a" }, font: { ...nodeStyle.font, color: "#ffffff" } };
+//     }
+//     if (isIncident) {
+//       nodeStyle = { ...nodeStyle, color: { background: "#f59e0b", border: "#f59e0b" }, font: { ...nodeStyle.font, color: "#111827" } };
+//     }
+
+
+//     return { id, label: labelParts.join(" "), ...nodeStyle};
+//   });
+// }
+
+// /**
+//  * Builds the edges list for vis-network from an adjacency matrix.
+//  * Assumes undirected graph and avoids duplicates (i<j).
+//  *
+//  * @param {number[][]} adj
+//  */
+// function buildEdges(adj) {
+//   const edges = [];
+
+//   for (let i = 0; i < adj.length; i++) {
+//     for (let j = i + 1; j < adj[i].length; j++) {
+//       const w = adj[i][j];
+//       if (w > 0) {
+//         edges.push({
+//           from: i,
+//           to: j,
+//           label: `${w} mins`,
+//           arrows: "",
+//           color: "black",
+//           width: 2,
+//         });
+//       }
+//     }
+//   }
+
+//   return edges;
+// }
+
+// /**
+//  * Highlights a path (list of node ids) by mutating edges styles in-place.
+//  *
+//  * @param {number[]} path
+//  * @param {Array<{from:number,to:number,color:string,width:number,label:string,arrows:string}>} edges
+//  */
+// function highlightPath(path, edges) {
+//   if (!Array.isArray(path) || path.length < 2) return;
+
+//   for (let i = 0; i < path.length - 1; i++) {
+//     const a = path[i];
+//     const b = path[i + 1];
+
+//     const edge = edges.find(
+//       (e) => (e.from === a && e.to === b) || (e.from === b && e.to === a)
+//     );
+
+//     if (edge) {
+//       edge.color = "red";
+//       edge.width = 4;
+//     }
+//   }
+// }
+
+// /**
+//  * Renders the network graph based on activeGraphType.
+//  * - ROAD graph shows ISU route
+//  * - AIR graph shows UAV route
+//  */
+// function renderNetwork() {
+//   try {
+//     const { container, options } = mapParams;
+
+//     if (!container) {
+//       console.error("[renderNetwork] #network container not found");
+//       return;
+//     }
+
+//   const adj = getActiveAdjacencyMatrix();
+//   const nodesArray  = buildNodes(adj);
+//   const edgesArray  = buildEdges(adj);
+
+//   const routeToShow =
+//     activeGraphType === "road" ? bb.state.routes.isu : bb.state.routes.uav;
+
+//     //Highlight BEFORE turning arrays into DataSet
+//     if (routeToShow?.path) {
+//       highlightPath(routeToShow.path, edgesArray);
+//     }
+
+//     //DataSet after highlight - stable updates + correct styling
+//     const nodes = new DataSet(nodesArray);
+//     const edges = new DataSet(edgesArray);
+
+//     new Network(container, { nodes, edges }, options);
+//   } catch (err) {
+//     console.error("[renderNetwork] crashed:", err);
+//   }
+// }
+
+
+// /**
+//  * Renders the information panel (ETA + incident meta).
+//  */
+// function renderInfo() {
+//   const infoEl = document.getElementById("information");
+//   const inc = bb.state.incident;
+
+//   if (!inc) {
+//     infoEl.textContent = "Select an incident node, set severity/confidence, then publish.";
+//     return;
+//   }
+
+//   const uav = bb.state.routes.uav;
+//   const isu = bb.state.routes.isu;
+//   const selectedUav = bb.state.routes.selectedUav;
+
+//   const confidencePct = Math.round(inc.confidence * 100);
+
+//   const uavLine = selectedUav
+//     ? `Selected UAV: ${selectedUav.id} (Node ${selectedUav.nodeId}) | ETA UAV: ${
+//         Number.isFinite(uav?.totalCost) ? `${uav.totalCost} mins` : "N/A"
+//       }`
+//     : "Selected UAV: N/A | ETA UAV: N/A";
+
+//   const isuLine = `ETA ISU: ${
+//     Number.isFinite(isu?.totalCost) ? `${isu.totalCost} mins` : "N/A"
+//   }`;
+
+//   infoEl.textContent =
+//     `Incident at Node ${inc.nodeId} | severity=${inc.severity} | confidence=${confidencePct}%\n` +
+//     `${uavLine}\n` +
+//     `${isuLine}`;
+// }
+
+// /**
+//  * Handsontable (matrix view)
+//  */
+// const matrixRef = document.getElementById("matrix");
+// const hot = new Handsontable(matrixRef, {
+//   data: getActiveAdjacencyMatrix(),
+//   readOnly: true,
+//   height: 240,
+//   licenseKey: "non-commercial-and-evaluation",
+// });
+
+// /**
+//  * Updates the matrix data to match the active graph.
+//  */
+// function renderMatrix() {
+//   hot.loadData(getActiveAdjacencyMatrix());
+// }
+
+// /**
+//  * Reads the incident node from radio selection.
+//  * @returns {number|null}
+//  */
+// function getSelectedIncidentNodeId() {
+//   const selected = document.querySelector('input[name="incidentNode"]:checked');
+//   if (!selected) return null;
+//   return Number(selected.value);
+// }
+
+// /**
+//  * UI event handlers
+//  */
+// function bindUiEvents() {
+//   // Graph type toggle
+//   const graphTypeSelect = document.getElementById("graphType");
+//   graphTypeSelect.addEventListener("change", (e) => {
+//     activeGraphType = e.target.value; // "road" | "air"
+//     renderMatrix();
+//     renderNetwork();
+//     renderInfo();
+//   });
+
+//   // Publish incident
+//   const publishBtn = document.getElementById("publishIncidentBtn");
+//   publishBtn.addEventListener("click", () => {
+//     const nodeId = getSelectedIncidentNodeId();
+//     if (nodeId === null) return;
+
+//     const severity = Number(document.getElementById("severity").value);
+//     const confidence = Number(document.getElementById("confidence").value);
+
+//     bb.publishIncident({ nodeId, severity, confidence });
+
+//     renderNetwork();
+//     renderInfo();
+//   });
+
+//   // Demo: update road costs (traffic / blocked roads)
+//   document.getElementById("roadCongestionBtn").addEventListener("click", () => {
+//     const a = 0;
+//     const b = 7;
+//     const current = roadAdjacencyMatrix[a][b];
+//     if (current === 0) return;
+
+//     bb.updateEdgeWeight("road", a, b, current + 5);
+
+//     renderMatrix();
+//     renderNetwork();
+//     renderInfo();
+//   });
+
+//   // Demo: update air costs (wind / no-fly / smoke)
+//   document.getElementById("airRestrictionBtn").addEventListener("click", () => {
+//     const a = 0;
+//     const b = 7;
+//     const current = airAdjacencyMatrix[a][b];
+//     if (current === 0) return;
+
+//     bb.updateEdgeWeight("air", a, b, current + 5);
+
+//     renderMatrix();
+//     renderNetwork();
+//     renderInfo();
+//   });
+// }
+
+// /**
+//  * Initial render
+//  */
+// bindUiEvents();
+// renderMatrix();
+// renderNetwork();
+// renderInfo();
+
+
+
+
+
+
+
+
 import "./style.css";
 import { Network } from "vis-network/standalone";
 import { DataSet } from "vis-data";
@@ -158,18 +463,11 @@ import {
   UAVS,
   ISU_UNITS,
   CENTRAL_NODE_ID,
+  EVENT_TYPES,
 } from "./input.js";
 
-/**
- * --- State (UI) ---
- * activeGraphType controls what graph is rendered & what matrix is shown.
- * For the demo we default to ROAD because it's intuitive for ISU first.
- */
 let activeGraphType = "road";
 
-/**
- * Blackboard store (domain logic)
- */
 const bb = createBlackboard({
   airAdj: airAdjacencyMatrix,
   roadAdj: roadAdjacencyMatrix,
@@ -178,62 +476,75 @@ const bb = createBlackboard({
   centralNodeId: CENTRAL_NODE_ID,
 });
 
-/**
- * Returns the currently active adjacency matrix for rendering.
- *
- * @returns {number[][]}
- */
 function getActiveAdjacencyMatrix() {
   return activeGraphType === "road" ? roadAdjacencyMatrix : airAdjacencyMatrix;
 }
 
 /**
- * Builds the nodes list for vis-network.
- * Keeps node styling centralized (easy to customize later).
- *
- * @param {number[][]} adj
+ * Risk -> node background shading (white -> light red).
+ * We avoid “fancy gradients”; use simple alpha.
  */
+function riskToColor(risk0to100) {
+  const a = Math.max(0, Math.min(0.55, risk0to100 / 180)); // 0..~0.55
+  return `rgba(239, 68, 68, ${a})`;
+}
+
 function buildNodes(adj) {
   return adj.map((_, id) => {
     const isCentral = id === CENTRAL_NODE_ID;
-    const isIncident = bb.state.incident?.nodeId === id;
-    const isSelectedUav = bb.state.routes.selectedUav?.nodeId === id;
 
-    // Minimal styling for clarity (no fancy colors to avoid clutter)
+    const alertNodeId = bb.state.activeAlert?.nodeId;
+    const isAlertNode = alertNodeId === id;
+
+    const confirmingUavNodeId = bb.state.routes.confirmUav?.nodeId;
+    const isConfirmingUav = confirmingUavNodeId === id;
+
+    const risk = bb.state.risk?.[id] ?? 0;
+
     const labelParts = [`Node ${id}`];
     if (isCentral) labelParts.push("(Central)");
-    if (isIncident) labelParts.push("(Incident)");
-    if (isSelectedUav) labelParts.push("(UAV)");
+    if (isAlertNode) labelParts.push("(Alert)");
+    if (isConfirmingUav) labelParts.push("(Confirm)");
 
-    // Node styling (vis-network supports this structure)
-    // Priority (most important last): incident > selected UAV > central
+    // base style
     let nodeStyle = {
-      borderWidth: 2, font: { color: "#111827", size: 14 },
-  };
+      borderWidth: 2,
+      color: {
+        background: riskToColor(risk),
+        border: "#94a3b8",
+      },
+      font: { color: "#0f172a", size: 13, face: "Inter" },
+    };
+
+    // stronger overrides
     if (isCentral) {
-      nodeStyle = { ...nodeStyle, color: { background: "#1e3a8a", border: "#1e3a8a" }, font: { ...nodeStyle.font, color: "#ffffff" } };
+      nodeStyle = {
+        ...nodeStyle,
+        color: { background: "#1e3a8a", border: "#1e3a8a" },
+        font: { ...nodeStyle.font, color: "#ffffff", size: 13 },
+      };
     }
-    if (isSelectedUav) {
-      nodeStyle = { ...nodeStyle, color: { background: "#16a34a", border: "#16a34a" }, font: { ...nodeStyle.font, color: "#ffffff" } };
+    if (isConfirmingUav) {
+      nodeStyle = {
+        ...nodeStyle,
+        color: { background: "#16a34a", border: "#16a34a" },
+        font: { ...nodeStyle.font, color: "#ffffff", size: 13 },
+      };
     }
-    if (isIncident) {
-      nodeStyle = { ...nodeStyle, color: { background: "#f59e0b", border: "#f59e0b" }, font: { ...nodeStyle.font, color: "#111827" } };
+    if (isAlertNode) {
+      nodeStyle = {
+        ...nodeStyle,
+        color: { background: "#f59e0b", border: "#f59e0b" },
+        font: { ...nodeStyle.font, color: "#111827", size: 13 },
+      };
     }
 
-
-    return { id, label: labelParts.join(" "), ...nodeStyle};
+    return { id, label: labelParts.join(" "), ...nodeStyle };
   });
 }
 
-/**
- * Builds the edges list for vis-network from an adjacency matrix.
- * Assumes undirected graph and avoids duplicates (i<j).
- *
- * @param {number[][]} adj
- */
 function buildEdges(adj) {
   const edges = [];
-
   for (let i = 0; i < adj.length; i++) {
     for (let j = i + 1; j < adj[i].length; j++) {
       const w = adj[i][j];
@@ -249,61 +560,43 @@ function buildEdges(adj) {
       }
     }
   }
-
   return edges;
 }
 
-/**
- * Highlights a path (list of node ids) by mutating edges styles in-place.
- *
- * @param {number[]} path
- * @param {Array<{from:number,to:number,color:string,width:number,label:string,arrows:string}>} edges
- */
-function highlightPath(path, edges) {
+function highlightPath(path, edges, color = "red", width = 4) {
   if (!Array.isArray(path) || path.length < 2) return;
-
   for (let i = 0; i < path.length - 1; i++) {
     const a = path[i];
     const b = path[i + 1];
-
     const edge = edges.find(
       (e) => (e.from === a && e.to === b) || (e.from === b && e.to === a)
     );
-
     if (edge) {
-      edge.color = "red";
-      edge.width = 4;
+      edge.color = color;
+      edge.width = width;
     }
   }
 }
 
-/**
- * Renders the network graph based on activeGraphType.
- * - ROAD graph shows ISU route
- * - AIR graph shows UAV route
- */
 function renderNetwork() {
   try {
     const { container, options } = mapParams;
+    if (!container) return;
 
-    if (!container) {
-      console.error("[renderNetwork] #network container not found");
-      return;
-    }
+    const adj = getActiveAdjacencyMatrix();
+    const nodesArray = buildNodes(adj);
+    const edgesArray = buildEdges(adj);
 
-  const adj = getActiveAdjacencyMatrix();
-  const nodesArray  = buildNodes(adj);
-  const edgesArray  = buildEdges(adj);
+    // What path do we show?
+    // - road view: ISU path to confirmed alert
+    // - air view: confirmation path (neighbor UAV -> alert node), if exists
+    const routeToShow =
+      activeGraphType === "road" ? bb.state.routes.isu : bb.state.routes.confirmPath;
 
-  const routeToShow =
-    activeGraphType === "road" ? bb.state.routes.isu : bb.state.routes.uav;
-
-    //Highlight BEFORE turning arrays into DataSet
     if (routeToShow?.path) {
-      highlightPath(routeToShow.path, edgesArray);
+      highlightPath(routeToShow.path, edgesArray, "red", 4);
     }
 
-    //DataSet after highlight - stable updates + correct styling
     const nodes = new DataSet(nodesArray);
     const edges = new DataSet(edgesArray);
 
@@ -313,43 +606,73 @@ function renderNetwork() {
   }
 }
 
-
-/**
- * Renders the information panel (ETA + incident meta).
- */
 function renderInfo() {
   const infoEl = document.getElementById("information");
-  const inc = bb.state.incident;
 
-  if (!inc) {
-    infoEl.textContent = "Select an incident node, set severity/confidence, then publish.";
+  if (!bb.state.activeAlert) {
+    infoEl.textContent =
+      "No confirmed alert yet.\nPublish an observation from a selected node.";
     return;
   }
 
-  const uav = bb.state.routes.uav;
+  const a = bb.state.activeAlert;
   const isu = bb.state.routes.isu;
-  const selectedUav = bb.state.routes.selectedUav;
+  const confirmer = bb.state.routes.confirmUav;
 
-  const confidencePct = Math.round(inc.confidence * 100);
+  const ts = new Date(a.ts).toLocaleTimeString();
+  const confPct = Math.round(a.confidence * 100);
 
-  const uavLine = selectedUav
-    ? `Selected UAV: ${selectedUav.id} (Node ${selectedUav.nodeId}) | ETA UAV: ${
-        Number.isFinite(uav?.totalCost) ? `${uav.totalCost} mins` : "N/A"
-      }`
-    : "Selected UAV: N/A | ETA UAV: N/A";
+  const confirmerLine = a.confirmerUavId
+    ? `Confirmed by: ${a.confirmerUavId}${confirmer ? ` (Node ${confirmer.nodeId})` : ""}`
+    : `Confirmed by: ${a.reporterUavId} (local)`;
 
-  const isuLine = `ETA ISU: ${
-    Number.isFinite(isu?.totalCost) ? `${isu.totalCost} mins` : "N/A"
-  }`;
+  const etaIsu = Number.isFinite(isu?.totalCost) ? `${isu.totalCost} mins` : "N/A";
+  const pathIsu = isu?.pathString ? `ISU path: ${isu.pathString}` : "";
 
   infoEl.textContent =
-    `Incident at Node ${inc.nodeId} | severity=${inc.severity} | confidence=${confidencePct}%\n` +
-    `${uavLine}\n` +
-    `${isuLine}`;
+    `ALERT @ Node ${a.nodeId} (${a.type}) | severity=${a.severity} | confidence=${confPct}% | ${ts}\n` +
+    `${confirmerLine}\n` +
+    `ETA ISU: ${etaIsu}\n` +
+    `${pathIsu}`;
+}
+
+function renderTimeline() {
+  const root = document.getElementById("timeline");
+  const events = bb.state.events.slice(0, 10);
+
+  root.innerHTML = events
+    .map((e) => {
+      const time = new Date(e.ts).toLocaleTimeString();
+      const badgeClass = e.status;
+      const confPct = Math.round(e.confidence * 100);
+      const who = e.confirmerUavId ? `${e.reporterUavId} + ${e.confirmerUavId}` : e.reporterUavId;
+
+      return `
+        <div class="timeline-item">
+          <div class="row1">
+            <div>${time} • Node ${e.nodeId} • ${e.type}</div>
+            <span class="badge ${badgeClass}">${e.status.toUpperCase()}</span>
+          </div>
+          <div>sev=${e.severity}, conf=${confPct}% • by ${who}</div>
+          <div style="color:#64748b;font-weight:700;">${e.reason || ""}</div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderCoverageGaps() {
+  const el = document.getElementById("coverageGaps");
+  const gaps = bb.state.coverageGaps || [];
+  if (!gaps.length) {
+    el.textContent = "Coverage: OK (all UAVs healthy).";
+    return;
+  }
+  el.textContent = `Coverage gaps (offline/low battery): ${gaps.join(", ")}`;
 }
 
 /**
- * Handsontable (matrix view)
+ * Handsontable
  */
 const matrixRef = document.getElementById("matrix");
 const hot = new Handsontable(matrixRef, {
@@ -359,77 +682,99 @@ const hot = new Handsontable(matrixRef, {
   licenseKey: "non-commercial-and-evaluation",
 });
 
-/**
- * Updates the matrix data to match the active graph.
- */
 function renderMatrix() {
   hot.loadData(getActiveAdjacencyMatrix());
 }
 
-/**
- * Reads the incident node from radio selection.
- * @returns {number|null}
- */
-function getSelectedIncidentNodeId() {
+function getSelectedNodeId() {
   const selected = document.querySelector('input[name="incidentNode"]:checked');
   if (!selected) return null;
   return Number(selected.value);
 }
 
-/**
- * UI event handlers
- */
 function bindUiEvents() {
-  // Graph type toggle
-  const graphTypeSelect = document.getElementById("graphType");
-  graphTypeSelect.addEventListener("change", (e) => {
-    activeGraphType = e.target.value; // "road" | "air"
+  // fill event types
+  const eventTypeSelect = document.getElementById("eventType");
+  eventTypeSelect.innerHTML = EVENT_TYPES.map((t) => `<option value="${t}">${t}</option>`).join("");
+
+  // Graph toggle
+  document.getElementById("graphType").addEventListener("change", (e) => {
+    activeGraphType = e.target.value;
     renderMatrix();
     renderNetwork();
     renderInfo();
+    renderTimeline();
+    renderCoverageGaps();
   });
 
-  // Publish incident
-  const publishBtn = document.getElementById("publishIncidentBtn");
-  publishBtn.addEventListener("click", () => {
-    const nodeId = getSelectedIncidentNodeId();
+  // Publish observation (from local UAV at selected node)
+  document.getElementById("publishIncidentBtn").addEventListener("click", () => {
+    const nodeId = getSelectedNodeId();
     if (nodeId === null) return;
 
     const severity = Number(document.getElementById("severity").value);
     const confidence = Number(document.getElementById("confidence").value);
+    const type = document.getElementById("eventType").value;
 
-    bb.publishIncident({ nodeId, severity, confidence });
+    bb.publishObservation({ nodeId, type, severity, confidence });
 
     renderNetwork();
     renderInfo();
+    renderTimeline();
+    renderCoverageGaps();
   });
 
-  // Demo: update road costs (traffic / blocked roads)
+  // Dynamic cost updates
   document.getElementById("roadCongestionBtn").addEventListener("click", () => {
     const a = 0;
     const b = 7;
-    const current = roadAdjacencyMatrix[a][b];
-    if (current === 0) return;
-
-    bb.updateEdgeWeight("road", a, b, current + 5);
-
+    const cur = roadAdjacencyMatrix[a][b];
+    if (cur === 0) return;
+    bb.updateEdgeWeight("road", a, b, cur + 5);
     renderMatrix();
     renderNetwork();
     renderInfo();
   });
 
-  // Demo: update air costs (wind / no-fly / smoke)
   document.getElementById("airRestrictionBtn").addEventListener("click", () => {
     const a = 0;
     const b = 7;
-    const current = airAdjacencyMatrix[a][b];
-    if (current === 0) return;
-
-    bb.updateEdgeWeight("air", a, b, current + 5);
-
+    const cur = airAdjacencyMatrix[a][b];
+    if (cur === 0) return;
+    bb.updateEdgeWeight("air", a, b, cur + 5);
     renderMatrix();
     renderNetwork();
     renderInfo();
+  });
+
+  // Health controls
+  document.getElementById("applyBatteryBtn").addEventListener("click", () => {
+    const node = Number(document.getElementById("uavNode").value);
+    const uav = bb.getUavAtNode(node);
+    if (!uav) return;
+
+    const battery = Number(document.getElementById("battery").value);
+    bb.setUavHealth(uav.id, { battery });
+
+    renderNetwork();
+    renderInfo();
+    renderTimeline();
+    renderCoverageGaps();
+  });
+
+  document.getElementById("toggleOnlineBtn").addEventListener("click", () => {
+    const node = Number(document.getElementById("uavNode").value);
+    const uav = bb.getUavAtNode(node);
+    if (!uav) return;
+
+    const st = bb.getUavStatus(uav.id);
+    const next = !(st?.online ?? true);
+    bb.setUavHealth(uav.id, { online: next });
+
+    renderNetwork();
+    renderInfo();
+    renderTimeline();
+    renderCoverageGaps();
   });
 }
 
@@ -440,3 +785,5 @@ bindUiEvents();
 renderMatrix();
 renderNetwork();
 renderInfo();
+renderTimeline();
+renderCoverageGaps();
